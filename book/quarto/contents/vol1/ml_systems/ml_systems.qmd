@@ -250,7 +250,7 @@ The deployment spectrum illustrated in @fig-cloud-edge-TinyML-comparison exists 
 
 The most critical bottleneck in modern computing stems from memory bandwidth scaling differently than computational capacity. While compute power scales linearly through additional processing units, memory bandwidth scales approximately as the square root of chip area due to physical routing constraints. This creates a progressively worsening bottleneck where processors become data-starved. In practice, this manifests as ML models spending more time awaiting memory transfers than performing calculations, particularly problematic for large models[^fn-memory-bottleneck] that require more data than can be efficiently transferred.
 
-[^fn-memory-bottleneck]: **Memory Bottleneck**: When the rate of data transfer from memory to processor becomes the limiting factor in computation. Large models require so many parameters that memory bandwidth, rather than computational capacity, determines performance.
+[^fn-memory-bottleneck]: **Memory Bottleneck**: Performance limitation where memory bandwidth constrains computation rather than processor throughput. LLM inference is severely memory-bound: loading a 70B parameter model at 2 bytes/param requires 140GB transfer per forward pass. HBM3 provides 3.35 TB/s, but even this limits LLaMA-70B to ~24 tokens/second without optimization.
 
 Compounding these memory challenges, the breakdown of Dennard scaling[^fn-dennard-scaling] transformed computing constraints around 2005, when transistor shrinking stopped reducing power density. Power dissipation per unit area now remains constant or increases with each technology generation, creating hard limits on computational density. For mobile devices, this translates to thermal throttling that reduces performance when sustained computation generates excessive heat. Data centers face similar constraints at scale, requiring extensive cooling infrastructure that can consume 30-40% of total power budget. These power density limits directly drive the need for specialized low-power architectures in mobile and embedded contexts, and explain why edge deployment becomes necessary when power budgets are constrained.
 
@@ -274,7 +274,7 @@ These quantitative thresholds reflect essential relationships between computatio
 
 [^fn-computer-vision]: **Computer Vision**: Field of AI enabling machines to interpret and understand visual information from images and videos. Requires processing 2-50 megapixels per image at 30+ fps for real-time applications, creating massive computational and memory bandwidth demands that drive specialized hardware like GPUs and vision processing units.
 
-[^fn-ensemble-methods]: **Ensemble Methods**: ML technique combining predictions from multiple models to improve accuracy and robustness. Requires training and running 5-100+ models simultaneously, increasing compute requirements by 10-50x but enabling 2-5% accuracy improvements that justify cloud deployment costs.
+[^fn-ensemble-methods]: **Ensemble Methods**: Combining multiple model predictions to improve accuracy and robustness through diversity. Random forests aggregate 100-1000 decision trees; boosting (XGBoost) sequences weak learners. Netflix Prize winner used 100+ model ensembles. Compute costs increase 10-50×, but 2-5% accuracy gains often justify cloud deployment in high-stakes applications like fraud detection.
 
 +---------------+--------------------+----------------------------------+-------------+-------------+-------------+-----------------+--------------------------------+-------------------------------------------+
 | **Category**  | **Example Device** | **Processor**                    | **Memory**  | **Storage** | **Power**   | **Price Range** | **Example Models/Tasks**       | **Quantitative Thresholds**               |
@@ -387,7 +387,7 @@ Cloud Machine Learning leverages the scalability and power of centralized infras
 
 [^fn-cloud-evolution]: **Cloud Infrastructure Evolution**: Cloud computing for ML emerged from Amazon's decision in 2002 to treat their internal infrastructure as a service. AWS launched in 2006, followed by Google Cloud (2008) and Azure (2010). By 2024, global cloud infrastructure spending reached approximately $138 billion annually, with total public cloud services exceeding $675 billion.
 
-[^fn-nlp-compute]: **NLP Computational Demands**: Modern language models like GPT-3 required 3,640 petaflop-days of compute for training, equivalent to running 10,000 NVIDIA V100 GPUs for approximately 15 days [@brown2020language]. This computational scale drove the need for massive cloud infrastructure.
+[^fn-nlp-compute]: **NLP Computational Demands**: Modern language models require unprecedented compute: GPT-3 used 3,640 petaflop-days [@brown2020language], equivalent to 10,000 V100 GPUs for ~15 days (~$4.6M at cloud rates). GPT-4 estimated at 10-100× more. This scale drove hyperscaler investment in specialized infrastructure and raised concerns about AI's environmental impact and access inequality.
 
 ::: {.callout-definition title="Cloud ML"}
 
@@ -468,7 +468,7 @@ To understand cloud ML's position in the deployment spectrum, we must first cons
 
 [^fn-mlsys-tpu]: **Tensor Processing Unit (TPU)**: Google's custom ASIC designed specifically for tensor operations, first used internally in 2015 for neural network inference. A single TPU v4 Pod contains 4,096 chips and delivers 1.1 exaflops of peak performance, representing one of the world's largest publicly available ML clusters.
 
-[^fn-hyperscale]: **Hyperscale Data Centers**: These facilities contain 5,000+ servers and cover 10,000+ square feet. Microsoft's data centers span over 200 locations globally, with some individual facilities consuming enough electricity to power 80,000 homes.
+[^fn-hyperscale]: **Hyperscale Data Centers**: Massive facilities (5,000+ servers, 10,000+ sq ft) achieving economies of scale in compute, cooling, and power. Microsoft operates 200+ locations; Google's newest consume 200+ MW (equivalent to 80,000 homes). AI workloads drive specialized designs with liquid cooling, direct DC power, and accelerator-optimized networking.
 
 ::: {.content-visible when-format="html"}
 ![**Cloud Data Center Scale**: Large-scale machine learning systems require centralized infrastructure with massive computational resources and storage capacity. Google's cloud TPU data center provides this need, housing specialized AI accelerator hardware to efficiently manage the demands of training and deploying complex models. Source: [@google2024gemini].](images/jpg/cloud_ml_tpu.jpeg){#fig-cloudml-example}
@@ -486,7 +486,7 @@ A common misconception assumes that Cloud ML's vast computational resources make
 
 [^fn-ml-apis]: **ML APIs**: Application Programming Interfaces that democratized AI by providing pre-trained models as web services. Google's Vision API launched in 2016, processing over 1 billion images monthly within two years, enabling developers to add AI capabilities without ML expertise.
 
-[^fn-paas-pricing]: **Pay-as-You-Go Pricing**: Revolutionary model where users pay only for actual compute time used, measured in GPU-hours or inference requests. Training a model might cost $50-500 on demand versus $50,000-500,000 to purchase equivalent hardware.
+[^fn-paas-pricing]: **Pay-as-You-Go Pricing**: Cloud pricing model charging for actual compute consumption (GPU-hours, inference requests) rather than hardware ownership. A100 GPUs cost $2-4/hour on-demand vs. $15,000+ to purchase. Training GPT-3 once costs ~$4.6M at on-demand rates; amortized cluster ownership becomes economical only above 80% utilization over 3+ years.
 
 ### Cloud ML Trade-offs and Constraints {#sec-ml-systems-cloud-ml-tradeoffs-constraints-1654}
 
@@ -494,9 +494,9 @@ Cloud ML's substantial advantages carry inherent trade-offs that shape deploymen
 
 Privacy and security present significant challenges when adopting cloud deployment. Transmitting sensitive data to remote data centers creates potential vulnerabilities and complicates regulatory compliance. Organizations handling data subject to regulations like GDPR[^fn-gdpr] or HIPAA[^fn-hipaa] must implement comprehensive security measures including encryption, strict access controls, and continuous monitoring to meet stringent data handling requirements.
 
-[^fn-gdpr]: **GDPR (General Data Protection Regulation)**: European privacy law effective 2018, imposing fines up to €20 million or 4% of global revenue for violations. Forces ML systems to implement "right to be forgotten" and data processing transparency.
+[^fn-gdpr]: **GDPR (General Data Protection Regulation)**: European privacy law (2018) imposing fines up to €20M or 4% of global revenue. Mandates "right to be forgotten," data processing transparency, and explicit consent. ML systems must implement model unlearning, audit trails, and explainability. Total fines exceeded €4.5B by 2024, including €746M against Amazon.
 
-[^fn-hipaa]: **HIPAA (Health Insurance Portability and Accountability Act)**: US healthcare privacy law requiring strict data security measures. ML systems handling medical data must implement encryption, access controls, and audit trails, adding 30-50% to development costs.
+[^fn-hipaa]: **HIPAA (Health Insurance Portability and Accountability Act)**: US healthcare privacy law (1996) mandating encryption, access controls, and audit trails for Protected Health Information. ML systems handling medical data require HIPAA-compliant infrastructure, adding 30-50% to development costs. Violations incur $100-50,000 per incident, with annual maximums up to $1.5M per category.
 
 Cost management introduces operational complexity requiring total cost of ownership (TCO) analysis rather than naive unit comparisons. Consider a production system serving 1 million daily inferences. Cloud costs at $0.001 per inference reach $365,000 annually, but include infrastructure management, automatic scaling, and updates. Edge deployment requires not just $100,000 hardware investment but also power ($15,000-30,000 annually at typical commercial rates), cooling infrastructure, network equipment, operational staff for monitoring and maintenance, and hardware refresh every 3-5 years. Industry analyses suggest on-premises TCO typically reaches 2-3x hardware acquisition cost. The break-even calculation depends heavily on utilization: cloud excels for variable workloads while edge becomes cost-effective for sustained high utilization exceeding 50-70% of capacity. Unpredictable usage spikes further complicate budgeting, requiring sophisticated monitoring and cost governance frameworks.
 
@@ -512,7 +512,7 @@ Financial institutions have revolutionized fraud detection through cloud ML capa
 
 These applications demonstrate how cloud ML's computational advantages translate into transformative capabilities for large-scale, complex processing tasks. Beyond these flagship applications, cloud ML permeates everyday online experiences through personalized advertisements on social media, predictive text in email services, product recommendations in e-commerce, enhanced search results, and security anomaly detection systems that continuously monitor for cyber threats at scale.
 
-[^fn-collaborative-filtering]: **Collaborative Filtering**: Recommendation technique analyzing user behavior patterns to predict preferences. Netflix's algorithm contributes to 80% of watched content and saves $1 billion annually in customer retention.
+[^fn-collaborative-filtering]: **Collaborative Filtering**: Recommendation technique predicting preferences from collective user behavior patterns without requiring item content features. Matrix factorization decomposes user-item interactions into latent factors. Netflix's system drives 80% of watched content, saving $1B annually in retention. Modern deep learning approaches (NCF, DLRM) scale to billions of users.
 
 ## Edge ML: Reducing Latency and Privacy Risk {#sec-ml-systems-edge-ml-reducing-latency-privacy-risk-31f9}
 
@@ -520,9 +520,9 @@ Cloud ML's computational advantages come with inherent trade-offs that limit its
 
 This paradigm shift becomes essential for applications where cloud's 100-500ms round-trip delays prove unacceptable. Autonomous systems requiring split-second decisions and industrial IoT[^fn-industrial-iot] applications demanding real-time response cannot tolerate network delays. Similarly, applications subject to strict data privacy regulations must process information locally rather than transmitting it to remote data centers. Edge devices (gateways and IoT hubs[^fn-iot-hubs]) occupy a middle ground in the deployment spectrum, maintaining acceptable performance while operating under intermediate resource constraints.
 
-[^fn-industrial-iot]: **Industrial IoT**: Manufacturing generates over 1 exabyte of data annually, but less than 1% is analyzed due to connectivity constraints. Edge ML enables real-time analysis, with predictive maintenance alone saving manufacturers $630 billion globally by 2025.
+[^fn-industrial-iot]: **Industrial IoT (IIoT)**: Manufacturing generates 1+ exabyte annually but analyzes <1% due to connectivity and latency constraints. Edge ML enables real-time quality control, predictive maintenance, and process optimization. McKinsey estimates IIoT will add $1.2-3.7T annually to manufacturing by 2030, with predictive maintenance alone saving $630B globally.
 
-[^fn-iot-hubs]: **IoT Hubs**: Central connection points that aggregate data from multiple sensors before cloud transmission. A typical smart building might have 1 hub managing 100-1000 IoT sensors, reducing cloud traffic by 90% while enabling local decision-making.
+[^fn-iot-hubs]: **IoT Hubs**: Edge gateways aggregating data from hundreds of sensors before cloud transmission, performing local preprocessing, filtering, and anomaly detection. AWS IoT Greengrass and Azure IoT Edge enable ML inference at the hub level. Reduces cloud traffic by 90%+ while enabling <10ms local decisions for time-critical applications.
 
 ::: {.callout-definition title="Edge ML"}
 
@@ -599,9 +599,9 @@ above=1of $(B2.north east)!0.5!(B3.north west)$](B0){Edge ML};
 
 Edge ML's diversity spans wearables, industrial sensors, and smart home appliances, devices that process data locally[^fn-iot-growth] without depending on central servers (@fig-edgeml-example). Edge devices occupy the middle ground between cloud systems and mobile devices in computational resources, power consumption, and cost. Memory bandwidth at 25-100 GB/s enables models requiring 100MB-1GB parameters, using optimization techniques (@sec-model-optimizations) to achieve 2-4x speedup compared to cloud models. Local processing eliminates network round-trip latency, enabling <100ms response times while generating substantial bandwidth savings: processing 1000 camera feeds locally avoids 1Gbps uplink costs and reduces cloud expenses by $10,000-100,000 annually.
 
-[^fn-iot-growth]: **IoT Device Growth**: From 8.4 billion connected devices in 2017 to a projected 25.4 billion by 2030. Each device generates 2.5 quintillion bytes of data daily, making edge processing essential for bandwidth management.
+[^fn-iot-growth]: **IoT Device Growth**: Explosive growth from 8.4B connected devices (2017) to projected 25.4B by 2030. Daily data generation approaches 2.5 quintillion bytes, with 90% requiring real-time processing. Network bandwidth and cloud costs make edge processing economically essential; uploading raw sensor data would cost $10-100 per device monthly.
 
-[^fn-latency-critical]: **Latency-Critical Applications**: Autonomous vehicles require <10ms response times for emergency braking decisions. Industrial robotics needs <1ms for precision control. Cloud round-trip latency typically ranges from 100-500ms, making edge processing essential for safety-critical applications.
+[^fn-latency-critical]: **Latency-Critical Applications**: Systems where response time directly impacts safety or user experience. Autonomous vehicles require <10ms for emergency braking; high-frequency trading operates at <100µs; VR/AR needs <20ms to prevent motion sickness. Cloud latency (100-500ms) makes edge processing mandatory for these real-time applications.
 
 ### Edge ML Benefits and Deployment Challenges {#sec-ml-systems-edge-ml-benefits-deployment-challenges-6e28}
 
@@ -609,9 +609,9 @@ Edge ML provides quantifiable benefits that address key cloud limitations. Laten
 
 These benefits carry corresponding limitations. Limited computational resources[^fn-endpoint-constraints] significantly constrain model complexity: edge servers often provide an order of magnitude (or more) less processing throughput than cloud infrastructure, which can limit deployable models to millions rather than billions of parameters. Managing distributed networks introduces complexity that scales nonlinearly with deployment size. Coordinating version control and updates across thousands of devices requires sophisticated orchestration systems[^fn-edge-coordination]. Security challenges intensify with physical accessibility—edge devices deployed in retail stores or public infrastructure face tampering risks requiring hardware-based protection mechanisms. Hardware heterogeneity further complicates deployment, as diverse platforms with varying capabilities demand different optimization strategies. Initial deployment costs of $500-2,000 per edge server create substantial capital requirements. Deploying 1,000 locations requires $500,000-2,000,000 upfront investment, though these costs are offset by long-term operational savings.
 
-[^fn-endpoint-constraints]: **Edge Server Constraints**: Typical edge servers have 1-8GB RAM and 2-32GB storage, versus cloud servers with 128-1024GB RAM and access to effectively unbounded storage. Processing throughput can differ by an order of magnitude (or more), depending on accelerator availability and workload, which motivates model compression and system optimization techniques.
+[^fn-endpoint-constraints]: **Edge Server Constraints**: Edge hardware operates with 10-100× less memory (1-8GB vs. 128-1024GB), storage (2-32GB vs. petabytes), and compute compared to cloud servers. Power budgets of 5-50W vs. 500W+ per server limit accelerator options. These constraints drive specialized model compression, quantization, and architecture search for edge-deployable models.
 
-[^fn-edge-coordination]: **Edge Network Coordination**: For n edge devices, the number of potential communication paths is n(n-1)/2. A network of 1,000 devices has 499,500 possible connections. Kubernetes K3s and similar platforms help manage this complexity.
+[^fn-edge-coordination]: **Edge Network Coordination**: Managing communication complexity across distributed edge devices, where n nodes create n(n-1)/2 potential paths. Hierarchical architectures reduce O(n²) to O(n log n) through aggregation layers. Kubernetes K3s, EdgeX Foundry, and federated learning frameworks coordinate models, data, and updates across thousands of heterogeneous devices.
 
 ![**Edge Device Deployment**: Diverse IoT devices, from wearables to home appliances, enable decentralized machine learning by performing inference locally, reducing reliance on cloud connectivity and improving response times. Source: Edge Impulse.](images/jpg/edge_ml_iot.jpg){#fig-edgeml-example}
 
@@ -625,9 +625,9 @@ The Industrial IoT[^fn-industry-40] leverages edge ML for applications where mil
 
 Smart buildings utilize edge ML to optimize energy consumption while maintaining operational continuity during network outages. Commercial buildings equipped with edge-based building management systems can process data from thousands of sensors monitoring temperature, occupancy, air quality, and energy usage, reducing cloud transmission requirements by an order of magnitude (or more) while enabling sub-second response times. Healthcare applications similarly leverage edge ML for patient monitoring and surgical assistance, maintaining HIPAA compliance through local processing while supporting low-latency workflows for real-time guidance.
 
-[^fn-industry-40]: **Industry 4.0**: Fourth industrial revolution integrating cyber-physical systems into manufacturing. Expected to increase productivity by 20-30% and reduce costs by 15-25% globally.
+[^fn-industry-40]: **Industry 4.0**: Fourth industrial revolution (term coined 2011 at Hannover Fair) integrating AI, IoT, and cyber-physical systems into manufacturing. Digital twins simulate production lines; ML optimizes scheduling and quality control. McKinsey estimates 20-30% productivity gains and 15-25% cost reduction across global manufacturing through smart factory adoption.
 
-[^fn-predictive-maintenance]: **Predictive Maintenance**: ML-driven maintenance scheduling based on equipment condition. Reduces unplanned downtime by 35-45% and costs by 20-25%. GE saves $1.5 billion annually using predictive analytics.
+[^fn-predictive-maintenance]: **Predictive Maintenance**: ML-driven maintenance scheduling analyzing vibration, temperature, and acoustic signatures to predict equipment failures. Reduces unplanned downtime by 35-45%, maintenance costs by 20-25%, and extends equipment life 20-40%. GE's Predix platform monitors 1M+ assets, generating $1.5B annual savings through avoided failures.
 
 ## Mobile ML: Personal and Offline Intelligence {#sec-ml-systems-mobile-ml-personal-offline-intelligence-7905}
 
@@ -635,7 +635,7 @@ While Edge ML addressed the latency and privacy limitations of cloud deployment,
 
 Mobile ML integrates machine learning directly into portable devices like smartphones and tablets, providing users with real-time, personalized capabilities. This paradigm excels when user privacy, offline operation, and immediate responsiveness matter more than computational sophistication. Mobile ML supports applications such as voice recognition[^fn-voice-recognition], computational photography[^fn-computational-photography], and health monitoring while maintaining data privacy through on-device computation. These battery-powered devices must balance performance with power efficiency and thermal management, making them ideal for frequent, short-duration AI tasks.
 
-[^fn-voice-recognition]: **Voice Recognition Evolution**: Apple's Siri (2011) required cloud processing with 200-500ms latency. By 2017, on-device processing reduced latency to <50ms while improving privacy. Modern smartphones process 16kHz audio at 20-30ms latency using specialized neural engines.
+[^fn-voice-recognition]: **Voice Recognition Evolution**: Apple Siri (2011) required cloud processing with 200-500ms latency and privacy concerns. By 2017, on-device models reduced latency to <50ms while keeping audio local. Modern NPUs process 16kHz audio in 20-30ms using transformer-based models; Google's on-device transcription achieves 95%+ accuracy entirely locally.
 
 [^fn-computational-photography]: **Computational Photography**: Combines multiple exposures and ML algorithms to enhance image quality. Google's Night Sight captures 15 frames in 6 seconds, using ML to align and merge them. Portrait mode uses depth estimation ML models to create professional-looking bokeh effects in real-time.
 
@@ -719,25 +719,25 @@ above=1of $(B2.north east)!0.5!(B3.north west)$](B0){Mobile ML};
 
 Mobile devices exemplify intermediate constraints: 8-24GB RAM (varying from mid-range to flagship), 128GB-1TB storage, 1-10 TOPS AI compute through Neural Processing Units[^fn-npu] consuming 3-5W power. System-on-Chip architectures[^fn-mobile-soc] integrate computation and memory to minimize energy costs. Memory bandwidth of 25-50 GB/s limits models to 10-100MB parameters, requiring aggressive optimization (@sec-model-optimizations). Battery constraints (18-22Wh capacity) make energy optimization critical: 1W continuous ML processing reduces device lifetime from 24 to 18 hours. Specialized frameworks (TensorFlow Lite[^fn-tflite], Core ML[^fn-coreml]) provide hardware-optimized inference enabling <50ms UI response times.
 
-[^fn-mobile-soc]: **Mobile System-on-Chip**: Modern flagship SoCs integrate CPU, GPU, NPU, and memory controllers on a single chip. Apple's A17 Pro contains 19 billion transistors in a 3nm process.
+[^fn-mobile-soc]: **Mobile System-on-Chip (SoC)**: Heterogeneous processors integrating CPU, GPU, NPU, ISP, and memory controller on a single die. Apple's A17 Pro (3nm, 19B transistors) delivers 35 TOPS; Qualcomm's Snapdragon 8 Gen 3 reaches 73 TOPS. SoC integration reduces data movement energy 10-100× compared to discrete components.
 
 [^fn-npu]: **Neural Processing Unit (NPU)**: Specialized processors optimized for neural network operations. In representative mobile SoCs, NPUs can deliver on the order of tens of TOPS while operating within sub-watt to a few-watt power budgets (exact figures depend on model precision, batch size, and thermal conditions).
 
-[^fn-tflite]: **TensorFlow Lite**: Google's mobile ML framework launched in 2017 for on-device inference. It targets resource-constrained deployments where model size and latency budgets are materially tighter than typical cloud deployments.
+[^fn-tflite]: **TensorFlow Lite**: Google's mobile/embedded ML framework (2017) optimizing models through quantization, pruning, and operator fusion. Supports Android, iOS, Linux, and microcontrollers. Deploys on 4B+ devices running applications from Google Translate (35MB multilingual model) to on-device speech recognition with <100ms latency.
 
-[^fn-coreml]: **Core ML**: Apple's framework introduced in iOS 11 (2017), optimized for on-device inference, including automatic conversion and device-specific execution optimizations.
+[^fn-coreml]: **Core ML**: Apple's on-device ML framework (iOS 11, 2017) with automatic optimization for Apple Silicon. Seamlessly schedules across CPU, GPU, and Neural Engine based on model characteristics. Supports vision, NLP, and audio models from 1KB-1GB with compiler optimizations achieving 2-10× speedups over naive deployment.
 
 ### Mobile ML Benefits and Resource Constraints {#sec-ml-systems-mobile-ml-benefits-resource-constraints-63a1}
 
 Mobile ML excels at delivering responsive, privacy-preserving user experiences. Real-time processing can reach sub-10ms latency for some tasks, enabling imperceptible response in interactive applications. Stronger privacy properties can emerge when sensitive inputs are processed locally, reducing data transmission and central storage, though privacy still depends on the system design and threat model. On-device enclaves and similar hardware isolation mechanisms can help protect sensitive computations (for example, biometric processing) [^fn-face-detection]. Offline functionality reduces network dependency: navigation, translation[^fn-real-time-translation], and media processing can run locally within mobile resource budgets. Personalization can also improve because models can leverage on-device signals and user context while keeping raw data local.
 
-[^fn-real-time-translation]: **Real-Time Translation**: Offline translation illustrates the trade-offs of Mobile ML: smaller on-device models can enable low-latency translation without internet connectivity, typically with some accuracy loss relative to larger cloud models.
+[^fn-real-time-translation]: **Real-Time Translation**: On-device neural machine translation processing 40+ language pairs without internet connectivity. Google Translate's offline models (35-45MB per language) achieve 90% of cloud quality (2GB+ models) through knowledge distillation and quantization. Enables privacy-preserving translation with <500ms latency on mid-range smartphones.
 
-[^fn-face-detection]: **Mobile Face Detection**: Apple's Face ID processes biometric data on-device within a hardware-isolated Secure Enclave. This design aims to reduce exposure of sensitive biometric information, though no system provides absolute guarantees under all threat models.
+[^fn-face-detection]: **Mobile Face Detection**: Apple's Face ID projects 30,000 IR dots for 3D face mapping, processed entirely in the Secure Enclave (isolated cryptographic coprocessor). Biometric templates never leave the device; even Apple cannot access them. Achieves 1:1,000,000 false acceptance rate vs. Touch ID's 1:50,000, demonstrating privacy-preserving edge AI.
 
 These benefits require accepting significant resource constraints. Compared to cloud deployments, mobile applications often operate under much tighter memory, storage, and latency budgets, which constrains model size and batch behavior. Battery life[^fn-mobile-constraints] presents visible user impact, and thermal throttling can materially limit sustained performance: peak NPU throughput is often substantially higher than what is sustainable under prolonged workloads. Development complexity multiplies across platforms, demanding separate implementations and careful performance tuning, while device heterogeneity requires multiple model variants. Deployment friction adds further challenges: app store review processes can take days, which can slow iteration relative to many cloud deployment workflows.
 
-[^fn-mobile-constraints]: **Mobile Device Constraints**: Mobile devices typically operate with materially less memory and tighter sustained power envelopes than servers. Inference workloads must contend with shared device resources (CPU, GPU, NPU, memory bandwidth), background activity, and thermal limits, which can significantly affect latency and throughput.
+[^fn-mobile-constraints]: **Mobile Device Constraints**: Flagship phones (12-24GB RAM, 15-25W peak power) operate with 10-100× less resources than cloud servers (256-2048GB RAM, 200-400W). Thermal throttling limits sustained performance; battery life requires <500mW average inference power. These constraints drove innovations in efficient architectures (MobileNet, EfficientNet) and on-device optimization.
 
 ### Personal Assistant and Media Processing {#sec-ml-systems-personal-assistant-media-processing-3419}
 
@@ -749,7 +749,7 @@ Health monitoring through wearables like Apple Watch extracts sophisticated insi
 
 Augmented reality frameworks leverage mobile ML for real-time environment understanding at 60fps. ARCore and ARKit track device position with centimeter-level accuracy while simultaneously mapping 3D surroundings, enabling hand tracking that extracts 21-joint 3D poses and face analysis of 50+ landmark meshes for real-time effects. These applications demand consistent sub-16ms frame times, making only on-device processing viable for delivering the seamless experiences users expect.
 
-[^fn-portrait-mode]: **Portrait Mode Photography**: Uses dual cameras or LiDAR for depth maps, then ML segmentation to separate subjects from backgrounds, achieving DSLR-quality depth-of-field effects in real-time.
+[^fn-portrait-mode]: **Portrait Mode Photography**: Computational photography using ML segmentation to separate subjects from backgrounds, applying synthetic depth-of-field effects mimicking DSLR bokeh. Dual cameras or LiDAR provide depth estimation; neural networks refine edges around hair and translucent objects. Processing occurs in real-time (<100ms) on NPUs, enabling live preview before capture.
 
 Despite mobile ML's demonstrated capabilities, a common pitfall involves attempting to deploy desktop-trained models directly to mobile or edge devices without architecture modifications. Models developed on powerful workstations often fail dramatically when deployed to resource-constrained devices. A ResNet-50 model requiring 4GB memory for inference (including activations and batch processing) and 4 billion FLOPs per inference cannot run on a device with 512MB of RAM and a 1 GFLOP/s processor. Beyond simple resource violations, desktop-optimized models may use operations unsupported by mobile hardware (specialized mathematical operations), assume floating-point precision unavailable on embedded systems, or require batch processing incompatible with single-sample inference. Successful deployment demands architecture-aware design from the beginning, including specialized architectural techniques for mobile devices [@howard2017mobilenets], integer-only operations for microcontrollers, and optimization strategies that maintain accuracy while reducing computation.
 
@@ -763,9 +763,9 @@ TinyML brings intelligence to the smallest devices, from microcontrollers[^fn-mi
 
 [^fn-microcontrollers]: **Microcontrollers**: Single-chip computers with integrated CPU, memory, and peripherals, typically operating at 1-100MHz with 32KB-2MB RAM. Arduino Uno uses an ATmega328P with 32KB flash and 2KB RAM, while ESP32 provides WiFi capability with 520KB RAM, still thousands of times less than a smartphone.
 
-[^fn-energy-efficiency]: **Energy Efficiency in TinyML**: Ultra-low power consumption enables deployment in remote locations. Modern ARM Cortex-M0+ microcontrollers consume <1µW in sleep mode and 100-300µW/MHz when active. Efficient ML inference can run for years on a single coin-cell battery.
+[^fn-energy-efficiency]: **Energy Efficiency in TinyML**: Ultra-low power enables decade-long deployment in remote locations. ARM Cortex-M0+ consumes <1µW in sleep, 100-300µW/MHz active. Specialized accelerators (Syntiant NDP, MAX78000) achieve <1µJ per inference. This 1,000,000× gap between TinyML and cloud inference energy drives entirely different system architectures and deployment models.
 
-[^fn-coin-cell]: **Coin-Cell Batteries**: Small, round batteries (CR2032 being most common) providing 200-250mAh at 3V. When powering TinyML devices at 10-50mW average consumption, these batteries can operate devices for 1-5 years, enabling "deploy-and-forget" IoT applications.
+[^fn-coin-cell]: **Coin-Cell Batteries**: Compact power sources (CR2032: 225mAh at 3V) enabling "deploy-and-forget" IoT devices. TinyML models consuming 10-50µW average power can operate 1-10 years on a single cell. Constrains models to <100KB (fitting in on-chip SRAM), driving innovation in efficient neural network architectures and intermittent computing paradigms.
 
 ::: {.callout-definition title="TinyML"}
 
@@ -848,9 +848,9 @@ TinyML operates at hardware extremes. Compared to cloud systems, TinyML deployme
 Example developer kits span from hundreds of kilobytes of RAM and a few megabytes of flash to low hundreds of milliwatts of active power. For instance, Arduino Nano 33 BLE Sense (256KB RAM, 1MB flash, about 0.02-0.04W) and ESP32-CAM (520KB RAM, 4MB flash, about 0.05-0.25W). Prices vary substantially by supplier and configuration.
 ::::
 
-[^fn-on-device-training]: **On-Device Training Constraints**: Microcontrollers rarely support full training due to memory limitations. Instead, they use transfer learning with minimal on-device adaptation or federated learning aggregation.
+[^fn-on-device-training]: **On-Device Training Constraints**: Microcontrollers (256KB-2MB RAM) cannot support full backpropagation through large networks. Alternatives include on-device fine-tuning of final layers, federated learning with local gradient computation, and TinyTL (memory-efficient training using <50KB). Apple's on-device personalization adapts keyboard predictions without uploading typing data.
 
-[^fn-device-size]: **TinyML Device Scale**: TinyML-capable systems range from millimeter-scale chips to palm-sized developer boards; exact dimensions and capabilities vary by device generation and configuration.
+[^fn-device-size]: **TinyML Device Scale**: ML-capable chips range from 5×5mm (Syntiant NDP: 140µW, 1MB SRAM) to full single-board computers (Coral Dev Board Mini: 40×48mm, 4 TOPS). This 100× size range reflects diverse deployment needs from implantable medical devices to industrial edge gateways processing multiple sensor streams simultaneously.
 
 ![**TinyML System Scale**: These device kits exemplify the extreme miniaturization achievable with TinyML, enabling deployment of machine learning on resource-constrained devices with limited power and memory. such compact systems broaden the applicability of ML to previously inaccessible edge applications, including wearable sensors and embedded IoT devices. Source: [@warden2018speech]](images/png/tiny_ml.png){#fig-TinyML-example}
 
@@ -860,7 +860,7 @@ TinyML's extreme resource constraints enable unique advantages that are difficul
 
 These capabilities require substantial trade-offs. Computational constraints impose severe limits: microcontrollers commonly provide on the order of \(10^5\) to \(10^6\) bytes of RAM, which can force models and intermediate activations into the tens of kilobytes to low megabytes range, depending on the workload. Development complexity requires expertise spanning neural network optimization, hardware-level memory management, embedded toolchains, and specialized debugging across diverse microcontroller architectures. Model quality can suffer from aggressive compression and reduced precision, limiting suitability for applications requiring high accuracy or robustness. Deployment can also be inflexible: devices may run a small set of fixed models, and updates may require firmware workflows that are slower and riskier than cloud rollouts. Ecosystem fragmentation[^fn-model-compression] across microcontroller vendors and ML frameworks creates additional overhead and portability challenges.
 
-[^fn-model-compression]: **TinyML Model Optimization**: Specialized techniques can reduce model size by two to three orders of magnitude relative to mobile deployments while retaining much of the original task performance (see @sec-model-optimizations for techniques and trade-offs).
+[^fn-model-compression]: **TinyML Model Optimization**: Compression techniques achieving 100-1000× size reduction while maintaining 90-95% accuracy. Quantization (INT8 vs FP32: 4× smaller), pruning (90% weight removal), knowledge distillation (small student mimics large teacher), and architecture search discover efficient designs. Detailed compression methods covered in @sec-model-optimizations.
 
 ### Environmental and Health Monitoring {#sec-ml-systems-environmental-health-monitoring-c9b0}
 
@@ -880,7 +880,7 @@ Illustrative deployments cite on the order of thousands of monitoring points, mu
 
 Wildlife conservation demonstrates TinyML's transformative potential for remote environmental monitoring. Researchers deploy solar-powered audio sensors consuming 100-500mW that process continuous audio streams for species identification. By performing local analysis, these systems reduce satellite transmission requirements from 4.3GB per day to 400KB of detection summaries, a 10,000x reduction that makes large-scale deployments of 100-1,000 sensors economically feasible. Medical wearables achieve FDA-cleared cardiac monitoring with 95-98% sensitivity while processing 250-500 ECG samples per second at under 5mW power consumption. This efficiency enables week-long continuous monitoring versus hours for smartphone-based alternatives, while reducing diagnostic costs from $2,000-5,000 for traditional in-lab studies to under $100 for at-home testing.
 
-[^fn-fitness-trackers]: **TinyML in Fitness Trackers**: Apple Watch detects falls using accelerometer data and on-device ML, automatically calling emergency services. The algorithm analyzes motion patterns in real-time using <1mW power.
+[^fn-fitness-trackers]: **TinyML in Fitness Trackers**: Wearables run continuous ML inference on accelerometer, gyroscope, and heart rate data. Apple Watch's fall detection analyzes motion patterns at 50Hz, distinguishing falls from sitting down with 99% accuracy. Operating at <1mW enables week-long battery life while monitoring health metrics 24/7, a defining example of always-on TinyML.
 
 ## Hybrid Architectures: Combining Paradigms {#sec-ml-systems-hybrid-architectures-combining-paradigms-c1f2}
 
@@ -925,7 +925,7 @@ Federated learning[^fn-federated-architecture] enables learning from distributed
 
 Production deployments face significant operational challenges: device dropout rates of 50-90% during training rounds, network bandwidth constraints limiting update frequency, and differential privacy mechanisms preventing information leakage. Aggregation servers must handle intermittent connectivity, varying device capabilities, and ensure convergence despite non-IID data distributions. This requires specialized monitoring infrastructure to track distributed training progress and debug issues without accessing raw data.
 
-[^fn-federated-architecture]: **Federated Learning Architecture**: Coordinates learning across millions of devices without centralizing data [@mcmahan2017federated]. Google's federated learning processes 6 billion mobile keyboards, training improved models while keeping all typed text local. Each round involves 100-10,000 devices contributing model updates.
+[^fn-federated-architecture]: **Federated Learning Architecture**: Distributed learning coordinating millions of devices without data centralization [@mcmahan2017federated]. Google's Gboard processes 6 billion keyboards, improving next-word prediction while keeping typed text local. FedAvg algorithm aggregates model updates from 100-10,000 randomly sampled devices per round. Addresses privacy, bandwidth, and regulatory constraints simultaneously.
 
 #### Collaborative Learning {#sec-ml-systems-collaborative-learning-6f7b}
 
